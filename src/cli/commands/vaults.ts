@@ -1,77 +1,28 @@
+#!/usr/bin/env node
+
 import { Command } from 'commander';
-import axios from 'axios';
 import chalk from 'chalk';
 import ora from 'ora';
 import Table from 'cli-table3';
+import { API_KEY, EARN_BASE_URL } from '../config';
 import { formatCurrency } from '../utils/formatter';
 
-export interface VaultResponse {
-  data: Vault[];
-  nextCursor?: string;
-  total: number;
-}
+// Import types
+import type { Vault, VaultResponse } from '../types/vault';
 
-export interface Vault {
-  name: string;
-  slug: string;
-  address: string;
-  chainId: number;
-  network: string;
-  protocol: Protocol;
-  underlyingTokens: Token[];
-  lpTokens: Token[];
-  rewardTokens: Token[];
-  tags: string[];
-  analytics: VaultAnalytics;
-  caps?: any;
-  timeLock: number;
-  kyc?: boolean;
-  isTransactional: boolean;
-  isRedeemable: boolean;
-  depositPacks?: TransactionPack[];
-  redeemPacks?: TransactionPack[];
-}
+const axios = require('axios');
 
-export interface Protocol {
-  name: string;
-  url: string;
-}
+// Create axios client with error handling
+const apiClient = axios.create({
+  headers: {
+    'x-lifi-api-key': API_KEY
+  },
+  timeout: 30000
+});
 
-export interface Token {
-  symbol: string;
-  address: string;
-  decimals: number;
-  weight?: number;
-}
+console.log(chalk.cyan('🚀 LiFi Yield Agent v1.0.0\n'));
 
-export interface VaultAnalytics {
-  apy: {
-    base?: number;
-    reward?: number;
-    total: number;
-  };
-  apy1d?: number;
-  apy7d?: number;
-  apy30d?: number;
-  tvl: {
-    usd: string;
-    native?: string;
-  };
-  updatedAt: string;
-}
-
-export interface TransactionPack {
-  name: string;
-  stepsType: 'instant' | 'batch';
-}
-
-const program = new Command();
-
-program
-  .name('lifi-earn')
-  .description('LiFi Yield Agent - AI-powered yield optimization')
-  .version('1.0.0');
-
+// Vault discovery command
 program.command('vaults [filter]')
   .description('List and discover yield vaults')
   .option('-c, --chain <chainId>', 'Filter by chain ID (e.g., 8453 for Base)')
@@ -81,7 +32,14 @@ program.command('vaults [filter]')
   .option('-s, --sort <field>', 'Sort order: apy or tvl', 'apy')
   .option('-l, --limit <count>', 'Number of results', '50')
   .option('-j, --json', 'Output as JSON')
-  .action(async (options) => {
+  .action(async (options: any) => {
+    if (!API_KEY) {
+      console.error(chalk.red('Error: LIFI_API_KEY not found in .env file'));
+      console.error(chalk.yellow('Please add your API key to .env:'));
+      console.error(chalk.gray('Get your API key from: https://li.fi/plans/'));
+      process.exit(1);
+    }
+
     const spinner = ora('Fetching vaults...').start();
 
     try {
@@ -148,4 +106,4 @@ program.command('vaults [filter]')
     }
   });
 
-export { program };
+program.parse(process.argv);
