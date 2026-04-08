@@ -4,7 +4,7 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
 import Table from 'cli-table3';
-const axios = require('axios');
+import axios from 'axios';
 
 // Load environment variables
 require('dotenv').config({ path: __dirname + '/../.env' });
@@ -26,6 +26,7 @@ const apiClient = axios.create({
   timeout: 30000
 });
 
+// Helper function to format currency
 function formatCurrency(value: any): string {
   const num = typeof value === 'number' ? value : parseFloat(value);
   return new Intl.NumberFormat('en-US', {
